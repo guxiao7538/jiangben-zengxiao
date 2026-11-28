@@ -1,6 +1,6 @@
 # assets · README 图片资产
 
-- `screenshot-desktop.png` — 整页截图（1440px 视口，`tools/cdp_shot.mjs` 生成），README「核心优势」处引用。
+- `screenshot-desktop.png` — 整页截图（1440px 视口，`tools/cdp_shot.mjs` 生成），README「界面预览」处引用。
 - `screenshot-mobile.png` — 390px 手机视口整页截图，备用。
 - `hero-banner.png` — **尚未制作**。README 顶部已留 HTML 注释占位，图片就位后取消注释即可。
 
