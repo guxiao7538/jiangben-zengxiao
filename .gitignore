@@ -1,0 +1,10 @@
+# 按约定不推送
+AGENTS.md
+
+# 调试截图与临时产物，可随时清理
+tools/_scratch/
+
+# 系统垃圾
+.DS_Store
+Thumbs.db
+desktop.ini

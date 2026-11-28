@@ -1,0 +1,1435 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>降本增笑计算器 · 总成本不变下的降薪测算</title>
+<style>
+  :root{
+    --bg:#f6f5f1;
+    --card:#ffffff;
+    --ink:#1b1b19;
+    --ink-2:#3f3f3a;
+    --muted:#73726c;
+    --line:#e4e1d9;
+    --line-2:#efede6;
+    --accent:#b4460f;
+    --accent-2:#8f3708;
+    --accent-soft:#fdf1e9;
+    --ok:#166534;
+    --ok-soft:#eef7f0;
+    --warn:#8a5a06;
+    --warn-soft:#fdf6e3;
+    --bad:#a3231c;
+    --bad-soft:#fdefed;
+    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg);color:var(--ink);font-family:var(--sans);
+    font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:0 22px}
+  a{color:var(--accent)}
+
+  /* ---------- hero ---------- */
+  .hero{border-bottom:1px solid var(--line);background:linear-gradient(180deg,#fbfaf7 0%,#f6f5f1 100%)}
+  .hero .wrap{padding-top:34px;padding-bottom:28px;display:flex;gap:28px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+  .kicker{font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+  h1{font-size:38px;line-height:1.15;margin:0 0 10px;letter-spacing:-.02em;font-weight:700}
+  h1 .alt{color:var(--accent)}
+  .lede{margin:0;max-width:660px;color:var(--ink-2);font-size:15.5px}
+  .stamp{
+    font-family:var(--mono);font-size:11px;color:var(--muted);
+    border:1px dashed #cfc9bb;border-radius:6px;padding:7px 11px;
+    transform:rotate(-1.6deg);white-space:nowrap;margin-top:6px;
+  }
+  .stamp b{color:var(--accent);font-weight:600}
+
+  /* ---------- layout ---------- */
+  main{padding:26px 0 60px}
+  .grid{display:grid;grid-template-columns:404px minmax(0,1fr);gap:20px;align-items:start}
+  .grid > *,.stack > *,.card{min-width:0}
+  .stack{display:grid;gap:20px;min-width:0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px}
+  .card + .card{margin-top:20px}
+  .sec-head{display:flex;align-items:baseline;gap:10px;margin:0 0 16px;flex-wrap:wrap}
+  .sec-no{font-family:var(--mono);font-size:11px;color:var(--accent);letter-spacing:.1em;border:1px solid #f0d6c6;background:var(--accent-soft);border-radius:4px;padding:2px 6px;line-height:1.4}
+  .sec-head h2{font-size:17px;margin:0;font-weight:650;letter-spacing:-.01em}
+  .sec-head .sub{font-size:12.5px;color:var(--muted);margin-left:auto}
+
+  /* ---------- fields ---------- */
+  .grp{margin-bottom:6px}
+  .grp + .grp{margin-top:18px;padding-top:16px;border-top:1px dashed var(--line)}
+  .grp-title{font-size:12px;font-family:var(--mono);letter-spacing:.08em;color:var(--muted);margin:0 0 12px}
+  .field + .field{margin-top:14px}
+  .field-top{display:flex;align-items:baseline;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+  .field-top label{flex:0 0 auto;font-size:13.5px;color:var(--ink-2);font-weight:550}
+  .field-top .hint{font-size:11.5px;color:var(--muted);margin-left:auto;text-align:right}
+  .field-ctl{display:flex;align-items:center;gap:10px}
+  input[type=range]{-webkit-appearance:none;appearance:none;flex:1;height:22px;background:transparent;margin:0;cursor:pointer;min-width:0}
+  input[type=range]::-webkit-slider-runnable-track{height:4px;background:#e9e6de;border-radius:3px}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;border-radius:50%;background:#fff;border:2px solid var(--accent);margin-top:-5.5px;box-shadow:0 1px 2px rgba(0,0,0,.18)}
+  input[type=range]::-moz-range-track{height:4px;background:#e9e6de;border-radius:3px}
+  input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;background:#fff;border:2px solid var(--accent);box-shadow:0 1px 2px rgba(0,0,0,.18)}
+  input[type=range]:focus-visible{outline:2px solid #f3c9b0;outline-offset:2px;border-radius:4px}
+  .numbox{display:inline-flex;align-items:center;gap:3px;border:1px solid var(--line);border-radius:8px;padding:5px 8px;background:#fcfbf8;flex:0 0 auto}
+  .numbox:focus-within{border-color:#dfa17c;box-shadow:0 0 0 3px #fbeee5}
+  .numbox input{border:0;background:transparent;font-family:var(--mono);font-size:13px;color:var(--ink);text-align:right;width:76px;padding:0;outline:none;font-variant-numeric:tabular-nums}
+  .numbox input::-webkit-outer-spin-button,.numbox input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  .numbox input[type=number]{-moz-appearance:textfield}
+  .numbox .u{font-size:11px;color:var(--muted);font-family:var(--mono)}
+  .numbox.wide input{width:92px}
+  .inline-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .note{font-size:11.6px;color:var(--muted);line-height:1.55;margin:10px 0 0}
+  .note code{font-family:var(--mono);font-size:11px;background:#f4f2ec;padding:1px 4px;border-radius:3px}
+
+  /* ---------- result ---------- */
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fbfaf6;vertical-align:middle}
+  .seg button{border:0;background:transparent;padding:6px 11px;font-size:12px;color:var(--muted);cursor:pointer;font-family:inherit;line-height:1.5}
+  .seg button.on{background:var(--accent-soft);color:var(--accent-2);font-weight:650}
+  .seg button + button{border-left:1px solid var(--line)}
+  .seg button:focus-visible{outline:2px solid #f3c9b0;outline-offset:-2px}
+  .result-top{border:1px solid #f0d6c6;background:var(--accent-soft);border-radius:12px;padding:16px 18px}
+  .result-label{font-size:12px;color:var(--accent-2);font-family:var(--mono);letter-spacing:.06em}
+  .big{font-family:var(--mono);font-size:40px;font-weight:700;letter-spacing:-.03em;line-height:1.15;margin:4px 0 2px;font-variant-numeric:tabular-nums;word-break:break-all}
+  .big .cur{font-size:22px;font-weight:600;vertical-align:2px;margin-right:2px;opacity:.75}
+  .result-sub{font-size:12.8px;color:var(--accent-2)}
+  .chips{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+  .chip{background:#fcfbf8;border:1px solid var(--line);border-radius:9px;padding:9px 11px}
+  .chip .k{font-size:11px;color:var(--muted);display:block;margin-bottom:2px}
+  .chip .v{font-family:var(--mono);font-size:14.5px;font-weight:600;font-variant-numeric:tabular-nums}
+  .punch{margin:10px 0 0;font-size:12.6px;color:var(--ink-2);background:#fbfaf6;border:1px dashed var(--line);border-radius:8px;padding:9px 12px;line-height:1.75}
+  .punch b{color:var(--accent);font-weight:650}
+  .punch .m{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+  /* ---------- table ---------- */
+  .tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
+  table.tbl{width:100%;border-collapse:collapse;font-size:13.5px}
+  table.tbl th{text-align:left;font-weight:550;font-size:11.5px;color:var(--muted);letter-spacing:.04em;padding:0 8px 7px;border-bottom:1px solid var(--line);white-space:nowrap;background:transparent}
+  table.tbl th.num,table.tbl td.num{text-align:right}
+  table.tbl td{padding:8px;border-bottom:1px solid var(--line-2);vertical-align:top}
+  table.tbl tr:last-child td{border-bottom:0}
+  table.tbl td.num,table.tbl td.money{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+  table.tbl td.money{text-align:right}
+  table.tbl tr.sum td{font-weight:650;background:#fbfaf6}
+  table.tbl tr.key td{background:var(--accent-soft);font-weight:650}
+  table.tbl td .chg{color:var(--ink-2)}
+  table.tbl td .chg.neg{color:var(--bad);font-weight:600}
+  table.tbl td .flat{color:var(--muted)}
+  table.tbl td .tiny{font-size:11.5px;color:var(--muted);display:block;font-family:var(--sans)}
+  .varname{font-family:var(--mono);font-size:12px;color:var(--accent-2);white-space:nowrap}
+  .formula{font-family:var(--mono);font-size:11.8px;color:var(--ink-2);word-break:break-word}
+  table.tbl .col-val{padding-right:22px}
+  table.tbl .col-fx{padding-left:8px}
+  .tbl-cap{font-size:11px;font-family:var(--mono);letter-spacing:.1em;color:var(--muted);margin:18px 0 7px}
+  .tbl-cap:first-child{margin-top:0}
+  .d-inline{display:none}
+
+  /* ---------- banners ---------- */
+  .banner{border-radius:9px;padding:10px 13px;font-size:12.8px;line-height:1.6;margin-bottom:10px;border:1px solid}
+  .banner.warn{background:var(--warn-soft);border-color:#ecdcb3;color:#6d4704}
+  .banner.bad{background:var(--bad-soft);border-color:#f0cdc9;color:#7d1c16}
+  .banner.info{background:#f4f7fa;border-color:#dbe4ec;color:#2f4858}
+  .banner b{font-weight:650}
+  .banner ul{margin:6px 0 0;padding-left:18px}
+  .banner li + li{margin-top:3px}
+
+  /* ---------- checks ---------- */
+  .checkline{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line-2);font-size:13px}
+  .checkline:last-child{border-bottom:0}
+  .checkline .mark{font-family:var(--mono);font-size:12px;flex:0 0 18px;text-align:center;border-radius:4px;line-height:18px;height:18px;margin-top:2px}
+  .mark.ok{background:var(--ok-soft);color:var(--ok);border:1px solid #cfe6d5}
+  .mark.no{background:var(--bad-soft);color:var(--bad);border:1px solid #f1ccc8}
+  .checkline .body{flex:1;min-width:0}
+  .checkline .nm{font-weight:550}
+  .checkline .fx{font-family:var(--mono);font-size:11.5px;color:var(--muted);word-break:break-word}
+  .checkline .res{font-family:var(--mono);font-size:11.5px;color:var(--ok);white-space:nowrap}
+  .checkline .res.bad{color:var(--bad)}
+  .selftest{display:flex;align-items:center;gap:10px;margin-top:14px;padding:10px 12px;border:1px dashed var(--line);border-radius:9px;background:#fcfbf8;flex-wrap:wrap}
+  .selftest .badge{font-family:var(--mono);font-size:12px;font-weight:650;color:var(--ok);background:var(--ok-soft);border:1px solid #cfe6d5;border-radius:5px;padding:2px 7px}
+  .selftest .badge.no{color:var(--bad);background:var(--bad-soft);border-color:#f1ccc8}
+  .selftest .txt{font-size:12px;color:var(--muted)}
+  .selftest details{width:100%;font-size:11.5px;color:var(--muted)}
+  .selftest summary{cursor:pointer;font-size:11.5px;margin-top:6px}
+
+  /* ---------- steps ---------- */
+  ol.steps{margin:0;padding-left:0;list-style:none;counter-reset:s}
+  ol.steps li{counter-increment:s;position:relative;padding:9px 0 9px 34px;border-bottom:1px solid var(--line-2);font-size:13px;line-height:1.65}
+  ol.steps li:last-child{border-bottom:0}
+  ol.steps li::before{content:counter(s);position:absolute;left:0;top:9px;width:22px;height:22px;border-radius:50%;background:#f4f2ec;border:1px solid var(--line);font-family:var(--mono);font-size:11px;display:flex;align-items:center;justify-content:center;color:var(--muted)}
+  ol.steps .eq{font-family:var(--mono);font-size:12.2px;color:var(--ink-2);word-break:break-word}
+  ol.steps .hl{color:var(--accent);font-weight:600}
+
+  /* ---------- policy ---------- */
+  .pol{display:grid;gap:14px}
+  .pol-item{display:grid;grid-template-columns:26px 1fr;gap:10px}
+  .pol-item .n{font-family:var(--mono);font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center;margin-top:2px}
+  .pol-item h3{margin:0 0 3px;font-size:13.5px;font-weight:650}
+  .pol-item p{margin:0;font-size:12.8px;color:var(--ink-2);line-height:1.65}
+  .disc{margin-top:16px;padding:12px 14px;border:1px solid var(--line);border-left:3px solid var(--muted);border-radius:6px;background:#fbfaf6;font-size:12px;color:var(--muted);line-height:1.65}
+
+  footer{border-top:1px solid var(--line);padding:18px 0 34px;font-size:11.5px;color:var(--muted)}
+  footer .wrap{display:flex;gap:14px;justify-content:space-between;flex-wrap:wrap}
+
+  /* 平板区间：参数区改双列，避免滑条被拉到 700px 长 */
+  @media (min-width:641px) and (max-width:1080px){
+    .grid{grid-template-columns:1fr}
+    .grp{display:grid;grid-template-columns:1fr 1fr;gap:16px 22px;align-items:start}
+    .grp-title{grid-column:1/-1;margin-bottom:0}
+    .grp .field + .field{margin-top:0}
+    .grp .check,.grp .note{grid-column:1/-1}
+    .grp .field-top{flex-direction:column;align-items:flex-start;gap:1px;margin-bottom:5px}
+    .grp .field-top .hint{margin-left:0;text-align:left}
+  }
+  @media (max-width:1080px){
+    .grid{grid-template-columns:1fr}
+  }
+  @media (max-width:640px){
+    .wrap{padding:0 15px}
+    .hero .wrap{padding-top:26px;padding-bottom:22px}
+    h1{font-size:29px}
+    .lede{font-size:14px}
+    .card{padding:16px 15px;border-radius:12px}
+    .sec-head h2{font-size:16px}
+    .seg{width:100%}
+    .seg button{flex:1;padding:7px 6px;font-size:11.5px}
+    .big{font-size:31px}
+    .chips{grid-template-columns:1fr;gap:8px}
+    .chip{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+    .chip .k{margin:0}
+    .inline-fields{grid-template-columns:1fr}
+    .sec-head .sub{display:none}
+    .numbox input{width:64px}
+    .numbox.wide input{width:78px}
+    table.tbl{font-size:12.5px}
+    table.tbl th,table.tbl td{padding:7px 6px}
+    table.cmp{font-size:11.8px}
+    table.cmp th,table.cmp td{padding:6px 4px}
+    table.cmp td.money{font-size:11.8px}
+    table.cmp th:nth-child(4),table.cmp .d-col{display:none}
+    table.hf th{white-space:normal}
+    table.hf th,table.hf td{padding:6px 4px}
+    .d-inline{display:block;font-size:10.5px;line-height:1.45;margin-top:1px}
+    table.vars thead{display:none}
+    table.vars,table.vars tbody{display:block}
+    table.vars tr{display:grid;grid-template-columns:1fr auto;grid-template-areas:"sym val" "name val" "fx fx";column-gap:10px;row-gap:2px;padding:9px 2px;border-bottom:1px solid var(--line-2)}
+    table.vars tr:last-child{border-bottom:0}
+    table.vars td{border:0;padding:0;white-space:normal}
+    table.vars td:nth-child(1){grid-area:sym}
+    table.vars td:nth-child(2){grid-area:name;font-size:12.5px}
+    table.vars td:nth-child(3){grid-area:val;text-align:right;align-self:start}
+    table.vars td:nth-child(4){grid-area:fx;margin-top:4px;font-size:11px}
+    .stamp{display:none}
+  }
+  @media print{
+    body{background:#fff}
+    .card{break-inside:avoid;border-color:#ddd}
+    input[type=range]{display:none}
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <div class="kicker">Salary Compliance Calculator / 月度口径</div>
+      <h1>降本<span class="alt">增笑</span>计算器</h1>
+      <p class="lede">社保、公积金按实际工资足额缴纳后，如果企业坚持「总用人成本一分不变」，税前月薪要下调多少？本工具把降薪额、现金损失、双边公积金归属、个税对冲分开算清楚，并把每一步摊开给你复核。</p>
+    </div>
+    <div class="stamp">测算参考 · 非法律意见<br><b>所有参数均可编辑</b></div>
+  </div>
+</header>
+
+<noscript><div style="max-width:1180px;margin:16px auto;padding:12px 16px;border:1px solid #ecd9b8;background:#fdf6e3;border-radius:8px;font-size:13px;color:#6d4704">本页的计算与联动依赖 JavaScript，请在浏览器中启用后使用。</div></noscript>
+
+<main class="wrap">
+  <div class="grid">
+
+    <!-- ============ 参数 ============ -->
+    <section class="card" aria-labelledby="h-params">
+      <div class="sec-head">
+        <span class="sec-no">01</span>
+        <h2 id="h-params">参数</h2>
+        <span class="sub">滑动或直接输入</span>
+      </div>
+
+      <div class="grp">
+        <p class="grp-title">A · 合规前现状</p>
+
+        <div class="field">
+          <div class="field-top"><label for="in-salary">当前税前月薪</label><span class="hint">合规前的应发工资</span></div>
+          <div class="field-ctl">
+            <input type="range" id="rg-salary" min="2000" max="80000" step="100" aria-label="当前税前月薪">
+            <div class="numbox wide"><input type="number" inputmode="decimal" id="in-salary" step="any"><span class="u">元</span></div>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-top"><label for="in-siBase">社保缴费基数（现行）</label><span class="hint">往往是「最低基数」</span></div>
+          <div class="field-ctl">
+            <input type="range" id="rg-siBase" min="1000" max="40000" step="10" aria-label="合规前社保基数">
+            <div class="numbox wide"><input type="number" inputmode="decimal" id="in-siBase" step="any"><span class="u">元</span></div>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-top"><label for="in-siAmount">个人社保缴费（现行）</label><span class="hint">= 基数 × 个人比例</span></div>
+          <div class="field-ctl">
+            <input type="range" id="rg-siAmount" min="0" max="8000" step="1" aria-label="个人社保缴费">
+            <div class="numbox wide"><input type="number" inputmode="decimal" id="in-siAmount" step="any"><span class="u">元</span></div>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-top"><label for="in-hfBase">公积金缴存基数（现行）</label><span class="hint">可按下限或底薪缴</span></div>
+          <div class="field-ctl">
+            <input type="range" id="rg-hfBase" min="1000" max="40000" step="10" aria-label="合规前公积金基数">
+            <div class="numbox wide"><input type="number" inputmode="decimal" id="in-hfBase" step="any"><span class="u">元</span></div>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-top"><label for="in-hfAmount">个人公积金缴费（现行）</label><span class="hint">= 基数 × 个人比例</span></div>
+          <div class="field-ctl">
+            <input type="range" id="rg-hfAmount" min="0" max="8000" step="1" aria-label="个人公积金缴费">
+            <div class="numbox wide"><input type="number" inputmode="decimal" id="in-hfAmount" step="any"><span class="u">元</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grp">
+        <p class="grp-title">B · 费率与基数区间</p>
+
+        <div class="field">
+          <div class="field-top"><label for="in-pSiRate">个人社保合计比例</label><span class="hint">默认 养老8 + 医疗2 + 失业0.5</span></div>
+          <div class="field-ctl">
+            <input type="range" id="rg-pSiRate" min="0" max="20" step="0.1" aria-label="个人社保合计比例">
+            <div class="numbox"><input type="number" inputmode="decimal" id="in-pSiRate" step="any"><span class="u">%</span></div>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-top"><label for="in-eSiRate">单位社保合计比例</label><span class="hint">默认 养老16 + 医疗生育7 + 失业0.5 + 工伤0.2</span></div>
+          <div class="field-ctl">
+            <input type="range" id="rg-eSiRate" min="0" max="40" step="0.1" aria-label="单位社保合计比例">
+            <div class="numbox"><input type="number" inputmode="decimal" id="in-eSiRate" step="any"><span class="u">%</span></div>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-top"><label for="in-pHfRate">个人公积金比例</label><span class="hint">题设为 12%</span></div>
+          <div class="field-ctl">
+            <input type="range" id="rg-pHfRate" min="0" max="12" step="0.5" aria-label="个人公积金比例">
+            <div class="numbox"><input type="number" inputmode="decimal" id="in-pHfRate" step="any"><span class="u">%</span></div>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-top"><label for="in-eHfRate">单位公积金比例（现行）</label><span class="hint">题设为 5%（政策下限）</span></div>
+          <div class="field-ctl">
+            <input type="range" id="rg-eHfRate" min="0" max="12" step="0.5" aria-label="现有单位公积金比例">
+            <div class="numbox"><input type="number" inputmode="decimal" id="in-eHfRate" step="any"><span class="u">%</span></div>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-top"><label for="in-eHfRateAfter">单位公积金比例（合规后）</label><span class="hint">若要求与个人一致，填 12</span></div>
+          <div class="field-ctl">
+            <input type="range" id="rg-eHfRateAfter" min="0" max="12" step="0.5" aria-label="合规后单位公积金比例">
+            <div class="numbox"><input type="number" inputmode="decimal" id="in-eHfRateAfter" step="any"><span class="u">%</span></div>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-top"><label>社保基数区间</label><span class="hint">当地公布，示例：广州 2026</span></div>
+          <div class="inline-fields">
+            <div class="numbox wide"><span class="u">下限</span><input type="number" inputmode="decimal" id="in-siFloor" step="any"></div>
+            <div class="numbox wide"><span class="u">上限</span><input type="number" inputmode="decimal" id="in-siCap" step="any"></div>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-top"><label>公积金基数区间</label><span class="hint">当地公布，示例值</span></div>
+          <div class="inline-fields">
+            <div class="numbox wide"><span class="u">下限</span><input type="number" inputmode="decimal" id="in-hfFloor" step="any"></div>
+            <div class="numbox wide"><span class="u">上限</span><input type="number" inputmode="decimal" id="in-hfCap" step="any"></div>
+          </div>
+        </div>
+        <p class="note">上限填 <code>0</code> 视为不封顶。费率构成仅为默认示例，请按当地口径改。合规后单位公积金比例默认与现行一致，只在「企业主动提高 / 当地要求一致」时才需要改。</p>
+      </div>
+
+      <div class="grp">
+        <p class="grp-title">C · 个税与对比</p>
+
+        <div class="field">
+          <div class="field-top"><label for="in-deduction">专项附加扣除</label><span class="hint">子女教育/房贷/赡养老人等</span></div>
+          <div class="field-ctl">
+            <input type="range" id="rg-deduction" min="0" max="8000" step="100" aria-label="专项附加扣除">
+            <div class="numbox wide"><input type="number" inputmode="decimal" id="in-deduction" step="any"><span class="u">元</span></div>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-top"><label for="in-hrCut">HR 说要降</label><span class="hint">用于和理论值对比</span></div>
+          <div class="field-ctl">
+            <input type="range" id="rg-hrCut" min="0" max="20000" step="10" aria-label="HR 提出的降薪额">
+            <div class="numbox wide"><input type="number" inputmode="decimal" id="in-hrCut" step="any"><span class="u">元</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 结果 ============ -->
+    <div class="stack">
+      <section class="card" aria-labelledby="h-result">
+        <div class="sec-head">
+          <span class="sec-no">02</span>
+          <h2 id="h-result">理论应降薪额</h2>
+          <span class="sub">令 C¹ = C⁰ 反推</span>
+        </div>
+
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
+          <div class="seg" role="group" aria-label="计算口径">
+            <button type="button" id="seg-long" data-mode="long">长期口径 · 基数随薪</button>
+            <button type="button" id="seg-year" data-mode="year">当年口径 · 基数锁定</button>
+          </div>
+          <span style="font-size:11.5px;color:var(--muted)" id="out-other">—</span>
+        </div>
+
+        <div class="result-top">
+          <div class="result-label" id="out-delta-label">每月需下调（税前）</div>
+          <div class="big"><span class="cur">¥</span><span id="out-delta">—</span></div>
+          <div class="result-sub" id="out-delta-sub">—</div>
+        </div>
+
+        <div class="chips">
+          <div class="chip"><span class="k">降薪后税前月薪</span><span class="v" id="out-s1">—</span></div>
+          <div class="chip"><span class="k">税后现金减少 / 月</span><span class="v" id="out-cashloss">—</span></div>
+          <div class="chip"><span class="k">综合所得减少 / 月</span><span class="v" id="out-comploss">—</span></div>
+        </div>
+
+        <p class="punch" id="out-punch"></p>
+        <p class="note" id="out-mode-note"></p>
+
+        <div id="out-warn" style="margin-top:12px"></div>
+
+        <div class="tbl-wrap">
+          <p class="tbl-cap">企业侧</p>
+          <table class="tbl cmp">
+            <thead>
+              <tr><th>项目（月度）</th><th class="num">合规前</th><th class="num">合规后</th><th class="num">变化</th></tr>
+            </thead>
+            <tbody id="out-cmp-co"></tbody>
+          </table>
+
+          <p class="tbl-cap">员工侧</p>
+          <table class="tbl cmp">
+            <thead>
+              <tr><th>项目（月度）</th><th class="num">合规前</th><th class="num">合规后</th><th class="num">变化</th></tr>
+            </thead>
+            <tbody id="out-cmp-ee"></tbody>
+          </table>
+        </div>
+        <p class="note">「综合所得」= 税后现金 + 个人公积金 + 单位公积金。<b>双边公积金都进你自己的账户</b>，不是企业的成本黑洞；但提取受当地政策限制，所以同时保留「现金」一列。个税为月度估算，未计累计预扣与年终奖。</p>
+      </section>
+
+      <!-- ============ 公积金归属 ============ -->
+      <section class="card" aria-labelledby="h-hf">
+        <div class="sec-head">
+          <span class="sec-no">03</span>
+          <h2 id="h-hf">公积金比例：钱去哪了</h2>
+          <span class="sub">固定当前合规基数与总成本，只改比例</span>
+        </div>
+
+        <div class="banner info" style="margin-bottom:14px">
+          单位缴的公积金<b>也归你</b>。在总成本锁死的前提下，把单位比例从 5% 提到 12%，等于把本该进社保统筹池的钱截留到你的个人账户：现金会变少，但综合所得通常变多（还多省一道个税）。只看到手现金，会得出完全相反的结论。
+        </div>
+
+        <div class="tbl-wrap">
+          <table class="tbl hf">
+            <thead>
+              <tr><th>单位比例（合规后）</th><th class="num">降薪额</th><th class="num">税后现金</th><th class="num">综合所得</th></tr>
+            </thead>
+            <tbody id="out-hf-body"></tbody>
+          </table>
+        </div>
+        <p class="note" id="out-hf-note"></p>
+      </section>
+
+      <!-- ============ HR 对比 ============ -->
+      <section class="card" aria-labelledby="h-hr">
+        <div class="sec-head">
+          <span class="sec-no">04</span>
+          <h2 id="h-hr">和 HR 的数字对一对</h2>
+          <span class="sub">差额 + 口径反推</span>
+        </div>
+
+        <div class="banner info" id="out-hr-verdict">—</div>
+
+        <div class="tbl-wrap">
+          <table class="tbl">
+            <thead>
+              <tr><th>可能的口径</th><th class="num">该口径下的降薪额</th><th class="num">与 HR 输入的差</th></tr>
+            </thead>
+            <tbody id="out-hr-diag"></tbody>
+          </table>
+        </div>
+        <p class="note">诊断只是「哪种算法能算出 HR 那个数」的反推，不代表 HR 的真实依据；差额原因还可能是个税级距、年终奖摊销、当月增减员等本工具未建模的因素。</p>
+      </section>
+    </div>
+  </div>
+
+  <!-- ============ 中间变量 ============ -->
+  <section class="card" aria-labelledby="h-vars">
+    <div class="sec-head">
+      <span class="sec-no">05</span>
+      <h2 id="h-vars">中间变量与公式</h2>
+      <span class="sub">每个数字都能追到来源</span>
+    </div>
+
+    <div class="tbl-wrap">
+      <table class="tbl vars">
+        <thead>
+          <tr><th style="width:86px">符号</th><th style="width:200px">含义</th><th class="num col-val" style="width:150px">取值</th><th class="col-fx">算式</th></tr>
+        </thead>
+        <tbody id="out-vars"></tbody>
+      </table>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr;gap:10px;margin-top:16px">
+      <div class="banner info" style="margin:0">
+        <b>核心公式</b>
+        <div class="formula" style="margin-top:5px;line-height:1.9">
+          C⁰ = S⁰ + E_SI⁰ + E_HF⁰　（合规前企业总成本）<br>
+          C¹ = S¹ + E_SI¹ + E_HF¹　（合规后企业总成本）<br>
+          令 C¹ = C⁰　⇒　<b>S¹ = C⁰ − E_SI¹ − E_HF¹</b><br>
+          <b>Δ = S⁰ − S¹ = (E_SI¹ + E_HF¹) − (E_SI⁰ + E_HF⁰)</b>　（降薪额 = 单位多缴的社保公积金）
+        </div>
+      </div>
+      <div class="banner info" style="margin:0">
+        <b>基数口径与员工侧</b>
+        <div class="formula" style="margin-top:5px;line-height:1.9">
+          长期：B = clamp(S¹, 下限, 上限)，解 S¹ + clamp(S¹)·(e_SI + e_HF) = C⁰（分段解析解）<br>
+          当年：B = clamp(S⁰, 下限, 上限)，S¹ = C⁰ − E¹（线性，可手算）<br>
+          个税 = max(0, S − P_SI − P_HF − 5000 − 专项附加) 按月度税率表<br>
+          综合所得 = 税后现金 + P_HF + E_HF = S − P_SI − 个税 + E_HF
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 校验 ============ -->
+  <section class="card" aria-labelledby="h-check">
+    <div class="sec-head">
+      <span class="sec-no">06</span>
+      <h2 id="h-check">校验</h2>
+      <span class="sub">实时恒等式 + 内置固定用例</span>
+    </div>
+    <div id="out-checks"></div>
+    <div class="selftest" id="out-selftest"></div>
+    <p class="note">恒等式残差按未四舍五入的原始值计算；显示值保留 2 位小数，手工按显示值相加可能差 0.01 元。</p>
+  </section>
+
+  <!-- ============ 复核 ============ -->
+  <section class="card" aria-labelledby="h-steps">
+    <div class="sec-head">
+      <span class="sec-no">07</span>
+      <h2 id="h-steps">手动复核步骤</h2>
+      <span class="sub">拿计算器就能对一遍</span>
+    </div>
+    <ol class="steps" id="out-steps"></ol>
+  </section>
+
+  <!-- ============ 假设 ============ -->
+  <section class="card" aria-labelledby="h-assume">
+    <div class="sec-head">
+      <span class="sec-no">08</span>
+      <h2 id="h-assume">口径与假设</h2>
+      <span class="sub">未明确的一律在这里交代</span>
+    </div>
+    <div class="banner warn" style="margin:0">
+      <ul>
+        <li><b>月度口径</b>：只算当月，不含年终奖、提成跨期、加班费波动、残保金、招聘培训、工位水电等。</li>
+        <li><b>两种基数口径</b>：<b>长期</b>假设降薪后次年基数按新工资重新核定（签约应按这个，否则次年企业二次获益）；<b>当年</b>假设当年基数已核定、不随薪调整（只适用于不到一年的过渡安排）。</li>
+        <li><b>个税为估算</b>：按月度换算的综合所得税率表、扣除 5000 元起征点与专项附加扣除，未计累计预扣、年终奖、劳务报酬等；实际节税以申报为准。</li>
+        <li><b>综合所得的边界</b>：只计入税后现金与双边公积金。养老/医保个人账户的钱未计入（锁定至退休或限定就医用途），若计入，员工侧损失会再小一些。</li>
+        <li><b>公积金可提取性</b>：账户是你的，但提取受当地政策限制（购房、租房、离职等），所以现金列与综合所得列要一起看。</li>
+        <li><b>社保基数合并</b>：各险种基数可能不同（如养老按 6,000、医保按 6,234）。本工具用「个人缴费 ÷ 个人合计比例」反推<b>等效基数</b>再统一计算，基数差异越大误差越大；差异在 5% 以内时，对降薪额的影响通常在 1% 量级。</li>
+        <li><b>单位社保</b>：按与个人同一基数、乘以单位合计费率计算；工伤浮动费率、医保地方差异请直接改合计比例。</li>
+        <li><b>合规前单位缴费</b>：假设企业过去也按单位费率缴，只是基数压低；若企业连险种都没缴齐，请把对应费率改为 0 后重算。</li>
+        <li><b>公积金 5% / 12%</b>：题目给定的示例值。多数城市要求单位与个人比例一致，若当地要求一致，把「合规后单位比例」改为 12% 再看——降薪额会变大，但综合所得可能反而更高（见第 03 节）。</li>
+        <li><b>降薪的合法性</b>：调整劳动报酬属于劳动合同变更，需协商一致并书面确认；本工具只做算术，不评价方案是否可行。</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ============ 政策背景 ============ -->
+  <section class="card" aria-labelledby="h-pol">
+    <div class="sec-head">
+      <span class="sec-no">09</span>
+      <h2 id="h-pol">政策背景</h2>
+      <span class="sub">为什么这两年「按最低基数缴」不好使了</span>
+    </div>
+    <div class="pol">
+      <div class="pol-item">
+        <span class="n">1</span>
+        <div>
+          <h3>社保入税与「三套数据」比对</h3>
+          <p>社保费由税务部门统一征收后，个税全员全额申报的工资、企业所得税税前扣除的工资薪金、社保费申报基数落在同一个数据池里。金税四期按人、按月比对个税申报工资与社保缴费基数，差异率长期偏高的企业会被系统自动推送风险提示，进而要求提供工资表、银行流水、考勤等材料自查。</p>
+        </div>
+      </div>
+      <div class="pol-item">
+        <span class="n">2</span>
+        <div>
+          <h3>《全国税务行政处罚裁量基准（2026年版）》</h3>
+          <p>自 2026 年 11 月 1 日起施行，社保缴费违法行为首次纳入全国统一的税务行政处罚裁量体系（第 30 项）：用人单位不缴或少缴社保费，经责令限期缴纳、逾期仍不缴纳的，处欠缴数额 1 倍以上 3 倍以下罚款，并按欠缴金额及占应缴总额的比例划分一般、较重、严重三档；欠缴期间另按日加收万分之五滞纳金。处罚设有前置程序——先责令限期缴纳，逾期才进入罚款裁量。</p>
+        </div>
+      </div>
+      <div class="pol-item">
+        <span class="n">3</span>
+        <div>
+          <h3>基数夯实率</h3>
+          <p>指企业申报的社保缴费基数总额与应申报工资总额的比率，是征管端衡量「基数做实没有」的核心指标。夯实率长期偏低会被标记为风险企业，管理手段逐级递进：提示提醒 → 约谈 / 风险提示函 → 重点核查 → 限制电子税务局网报功能直至整改补缴。</p>
+        </div>
+      </div>
+      <div class="pol-item">
+        <span class="n">4</span>
+        <div>
+          <h3>广东等地的基数预警场景</h3>
+          <p>广东各地 2026 年度缴费工资申报已要求按实际工资申报，并对「基数长期贴近下限、与个税工资差异较大」的企业推送风险提示函、限期自查；部分地区对历史欠费给出分年过渡安排。据公开报道，广州 2026 年企业职工养老保险缴费基数下限约 5,510 元、上限约 27,549 元——本工具已将其设为默认值，请以当地最新公布为准。</p>
+        </div>
+      </div>
+    </div>
+    <div class="disc">
+      本工具仅用于测算参考，不构成法律、税务或人力资源建议。费率、基数上下限、地方执行口径以当地社保、公积金、税务部门最新公布为准；测算结果不构成任何降薪方案的依据，实际调整劳动报酬需与员工协商一致并履行书面变更程序。
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>降本增笑计算器 · 单文件离线工具，不上传任何数据</span>
+    <span>月度口径 · 个税估算 · 参数可改</span>
+  </div>
+</footer>
+
+<script>
+/* ENGINE-START */
+(function (root) {
+  'use strict';
+
+  var THRESHOLD = 5000;
+  var TAX = [
+    { cap: 3000, rate: 0.03, sub: 0 },
+    { cap: 12000, rate: 0.10, sub: 210 },
+    { cap: 25000, rate: 0.20, sub: 1410 },
+    { cap: 35000, rate: 0.25, sub: 2660 },
+    { cap: 55000, rate: 0.30, sub: 4410 },
+    { cap: 80000, rate: 0.35, sub: 7160 },
+    { cap: Infinity, rate: 0.45, sub: 15160 }
+  ];
+
+  function num(v) {
+    var x = typeof v === 'number' ? v : parseFloat(v);
+    return isFinite(x) ? x : 0;
+  }
+  function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+
+  function taxOf(taxable) {
+    if (!(taxable > 0)) return 0;
+    for (var i = 0; i < TAX.length; i++) {
+      if (taxable <= TAX[i].cap) {
+        var t = taxable * TAX[i].rate - TAX[i].sub;
+        return t > 0 ? t : 0;
+      }
+    }
+    return 0;
+  }
+
+  function normCfg(p) {
+    var c = {
+      pSiR: Math.max(0, num(p.pSiRate)) / 100,
+      eSiR: Math.max(0, num(p.eSiRate)) / 100,
+      pHfR: Math.max(0, num(p.pHfRate)) / 100,
+      eHfR: Math.max(0, num(p.eHfRate)) / 100,
+      eHfRAfter: Math.max(0, num(p.eHfRateAfter == null ? p.eHfRate : p.eHfRateAfter)) / 100,
+      siFloor: Math.max(0, num(p.siFloor)),
+      hfFloor: Math.max(0, num(p.hfFloor)),
+      siCap: num(p.siCap),
+      hfCap: num(p.hfCap),
+      ded: Math.max(0, num(p.deduction))
+    };
+    if (!(c.siCap > 0)) c.siCap = Infinity;
+    if (!(c.hfCap > 0)) c.hfCap = Infinity;
+    if (c.siCap < c.siFloor) c.siCap = c.siFloor;
+    if (c.hfCap < c.hfFloor) c.hfCap = c.hfFloor;
+    return c;
+  }
+
+  function costAt(s, c) {
+    return s + clamp(s, c.siFloor, c.siCap) * c.eSiR + clamp(s, c.hfFloor, c.hfCap) * c.eHfRAfter;
+  }
+
+  /* 员工侧结算：给定税前工资与缴费基数 */
+  function employeeSide(gross, bSi, bHf, c, eHf) {
+    var pSi = bSi * c.pSiR;
+    var pHf = bHf * c.pHfR;
+    var taxable = Math.max(0, gross - pSi - pHf - THRESHOLD - c.ded);
+    var tax = taxOf(taxable);
+    var cash = gross - pSi - pHf - tax;
+    return {
+      pSi: pSi, pHf: pHf, taxable: taxable, tax: tax,
+      cash: cash, comp: cash + pHf + eHf
+    };
+  }
+
+  /* 给定企业总成本与合规基数，反推工资并结算 */
+  function settleAtCost(costTarget, bSi, bHf, c) {
+    var eSi = bSi * c.eSiR;
+    var eHf = bHf * c.eHfRAfter;
+    var gross = costTarget - eSi - eHf;
+    var side = employeeSide(gross, bSi, bHf, c, eHf);
+    side.gross = gross;
+    side.eSi = eSi;
+    side.eHf = eHf;
+    side.cost = gross + eSi + eHf;
+    return side;
+  }
+
+  /* 分段线性解析解：cost(s) = cost0，允许 s < 0 */
+  function solveLinked(cost0, c) {
+    var pts = [c.siFloor, c.siCap, c.hfFloor, c.hfCap].filter(function (v) { return isFinite(v); });
+    pts.sort(function (a, b) { return a - b; });
+    var uniq = [];
+    for (var i = 0; i < pts.length; i++) {
+      if (i === 0 || pts[i] !== pts[i - 1]) uniq.push(pts[i]);
+    }
+    var bounds = [-Infinity].concat(uniq, [Infinity]);
+    for (var j = 0; j < bounds.length - 1; j++) {
+      var lo = bounds[j], hi = bounds[j + 1], m;
+      if (!isFinite(lo)) m = hi - 1;
+      else if (!isFinite(hi)) m = lo + 1;
+      else m = (lo + hi) / 2;
+      var slope = 1;
+      if (m > c.siFloor && m <= c.siCap) slope += c.eSiR;
+      if (m > c.hfFloor && m <= c.hfCap) slope += c.eHfRAfter;
+      var s = m + (cost0 - costAt(m, c)) / slope;
+      if (s >= lo && s <= hi) return s;
+    }
+    return 0;
+  }
+
+  function compute(p) {
+    var c = normCfg(p);
+    var salary = Math.max(0, num(p.salary));
+    var bSi0 = Math.max(0, num(p.siBaseBefore));
+    var bHf0 = Math.max(0, num(p.hfBaseBefore));
+    var linked = !!p.linked;
+
+    var eSi0 = bSi0 * c.eSiR;
+    var eHf0 = bHf0 * c.eHfR;
+    var before = employeeSide(salary, bSi0, bHf0, c, eHf0);
+    var cost0 = salary + eSi0 + eHf0;
+
+    var bSi1, bHf1;
+    if (linked) {
+      var sRoot = solveLinked(cost0, c);
+      bSi1 = clamp(sRoot, c.siFloor, c.siCap);
+      bHf1 = clamp(sRoot, c.hfFloor, c.hfCap);
+    } else {
+      bSi1 = clamp(salary, c.siFloor, c.siCap);
+      bHf1 = clamp(salary, c.hfFloor, c.hfCap);
+    }
+
+    var after = settleAtCost(cost0, bSi1, bHf1, c);
+
+    var p0 = before.pSi + before.pHf;
+    var e0 = eSi0 + eHf0;
+    var p1 = after.pSi + after.pHf;
+    var e1 = after.eSi + after.eHf;
+    var s1 = after.gross;
+
+    return {
+      linked: linked,
+      salary: salary,
+      pSiRate: c.pSiR * 100, eSiRate: c.eSiR * 100,
+      pHfRate: c.pHfR * 100, eHfRate: c.eHfR * 100, eHfRateAfter: c.eHfRAfter * 100,
+      deduction: c.ded,
+      limits: { siFloor: c.siFloor, siCap: c.siCap, hfFloor: c.hfFloor, hfCap: c.hfCap },
+      bSi0: bSi0, bHf0: bHf0,
+      pSi0: before.pSi, pHf0: before.pHf, p0: p0,
+      eSi0: eSi0, eHf0: eHf0, e0: e0,
+      cost0: cost0,
+      taxable0: before.taxable, tax0: before.tax, cash0: before.cash, comp0: before.comp,
+      hfTotal0: before.pHf + eHf0,
+      bSi1: bSi1, bHf1: bHf1,
+      pSi1: after.pSi, pHf1: after.pHf, p1: p1,
+      eSi1: after.eSi, eHf1: after.eHf, e1: e1,
+      s1: s1, cost1: after.cost,
+      taxable1: after.taxable, tax1: after.tax, cash1: after.cash, comp1: after.comp,
+      hfTotal1: after.pHf + after.eHf,
+      delta: salary - s1,
+      deltaE: e1 - e0,
+      deltaP: p1 - p0,
+      lossCash: before.cash - after.cash,
+      lossComp: before.comp - after.comp,
+      taxSaving: before.tax - after.tax,
+      hfGain: (after.pHf + after.eHf) - (before.pHf + eHf0),
+      deltaPct: salary > 0 ? (salary - s1) / salary : 0,
+      residual: after.cost - cost0,
+      feasible: s1 >= 0,
+      flags: {
+        siCapHit: (linked ? s1 : salary) > c.siCap,
+        siFloorHit: (linked ? s1 : salary) < c.siFloor,
+        hfCapHit: (linked ? s1 : salary) > c.hfCap,
+        hfFloorHit: (linked ? s1 : salary) < c.hfFloor,
+        bSi0BelowFloor: bSi0 < c.siFloor,
+        bHf0BelowFloor: bHf0 < c.hfFloor,
+        bSi0AboveSalary: bSi0 > salary + 0.005,
+        bHf0AboveSalary: bHf0 > salary + 0.005,
+        hfRateMismatch: Math.abs(c.eHfRAfter - c.pHfR) > 0.00001,
+        nearZeroSalary: s1 >= 0 && salary > 0 && s1 < salary * 0.1
+      }
+    };
+  }
+
+  /* FIXTURES-START */
+  /* 由 tools/sync_fixtures.py 从 ref_cases.json 生成，勿手改 */
+  var FIXTURES = [
+    {
+      name: "F1 基准情形（无上下限 / 无个税）",
+      params: { salary: 10000, siBaseBefore: 5000, hfBaseBefore: 5000, pSiRate: 10, eSiRate: 20, pHfRate: 12, eHfRate: 5, eHfRateAfter: 5, siFloor: 0, siCap: 0, hfFloor: 0, hfCap: 0, linked: false, deduction: 0 },
+      expected: { salary: 10000, bSi0: 5000, bHf0: 5000, pSi0: 500, pHf0: 600, p0: 1100, eSi0: 1000, eHf0: 250, e0: 1250, cost0: 11250, taxable0: 3900, tax0: 180, cash0: 8720, comp0: 9570, bSi1: 10000, bHf1: 10000, pSi1: 1000, pHf1: 1200, p1: 2200, eSi1: 2000, eHf1: 500, e1: 2500, s1: 8750, cost1: 11250, taxable1: 1550, tax1: 46.5, cash1: 6503.5, comp1: 8203.5, delta: 1250, deltaE: 1250, deltaP: 1100, lossCash: 2216.5, lossComp: 1366.5, taxSaving: 133.5, hfGain: 850 }
+    },
+    {
+      name: "F2 触及社保上限 + 个税",
+      params: { salary: 40000, siBaseBefore: 5510, hfBaseBefore: 6000, pSiRate: 10.5, eSiRate: 23.7, pHfRate: 12, eHfRate: 5, eHfRateAfter: 5, siFloor: 5510, siCap: 27549, hfFloor: 2300, hfCap: 41538, linked: false, deduction: 2000 },
+      expected: { salary: 40000, bSi0: 5510, bHf0: 6000, pSi0: 578.55, pHf0: 720, p0: 1298.55, eSi0: 1305.87, eHf0: 300, e0: 1605.87, cost0: 41605.87, taxable0: 31701.45, tax0: 5265.3625, cash0: 33436.0875, comp0: 34456.0875, bSi1: 27549, bHf1: 40000, pSi1: 2892.645, pHf1: 4800, p1: 7692.645, eSi1: 6529.113, eHf1: 2000, e1: 8529.113, s1: 33076.757, cost1: 41605.87, taxable1: 18384.112, tax1: 2266.8224, cash1: 23117.2896, comp1: 29917.2896, delta: 6923.243, deltaE: 6923.243, deltaP: 6394.095, lossCash: 10318.7979, lossComp: 4538.7979, taxSaving: 2998.5401, hfGain: 5780 }
+    },
+    {
+      name: "F3 触及社保下限",
+      params: { salary: 3000, siBaseBefore: 5510, hfBaseBefore: 2300, pSiRate: 10.5, eSiRate: 23.7, pHfRate: 12, eHfRate: 5, eHfRateAfter: 5, siFloor: 5510, siCap: 27549, hfFloor: 2300, hfCap: 41538, linked: false, deduction: 0 },
+      expected: { salary: 3000, bSi0: 5510, bHf0: 2300, pSi0: 578.55, pHf0: 276, p0: 854.55, eSi0: 1305.87, eHf0: 115, e0: 1420.87, cost0: 4420.87, taxable0: 0, tax0: 0, cash0: 2145.45, comp0: 2536.45, bSi1: 5510, bHf1: 3000, pSi1: 578.55, pHf1: 360, p1: 938.55, eSi1: 1305.87, eHf1: 150, e1: 1455.87, s1: 2965, cost1: 4420.87, taxable1: 0, tax1: 0, cash1: 2026.45, comp1: 2536.45, delta: 35, deltaE: 35, deltaP: 84, lossCash: 119, lossComp: 0, taxSaving: 0, hfGain: 119 }
+    },
+    {
+      name: "F4 联动模式（无上下限）",
+      params: { salary: 10000, siBaseBefore: 5000, hfBaseBefore: 5000, pSiRate: 10, eSiRate: 20, pHfRate: 12, eHfRate: 5, eHfRateAfter: 5, siFloor: 0, siCap: 0, hfFloor: 0, hfCap: 0, linked: true, deduction: 0 },
+      expected: { salary: 10000, bSi0: 5000, bHf0: 5000, pSi0: 500, pHf0: 600, p0: 1100, eSi0: 1000, eHf0: 250, e0: 1250, cost0: 11250, taxable0: 3900, tax0: 180, cash0: 8720, comp0: 9570, bSi1: 9000, bHf1: 9000, pSi1: 900, pHf1: 1080, p1: 1980, eSi1: 1800, eHf1: 450, e1: 2250, s1: 9000, cost1: 11250, taxable1: 2020, tax1: 60.6, cash1: 6959.4, comp1: 8489.4, delta: 1000, deltaE: 1000, deltaP: 880, lossCash: 1760.6, lossComp: 1080.6, taxSaving: 119.4, hfGain: 680 }
+    },
+    {
+      name: "F5 联动 + 社保封顶 + 单位公积金提至 12%",
+      params: { salary: 40000, siBaseBefore: 5510, hfBaseBefore: 6000, pSiRate: 10.5, eSiRate: 23.7, pHfRate: 12, eHfRate: 5, eHfRateAfter: 12, siFloor: 5510, siCap: 27549, hfFloor: 2300, hfCap: 41538, linked: true, deduction: 2000 },
+      expected: { salary: 40000, bSi0: 5510, bHf0: 6000, pSi0: 578.55, pHf0: 720, p0: 1298.55, eSi0: 1305.87, eHf0: 300, e0: 1605.87, cost0: 41605.87, taxable0: 31701.45, tax0: 5265.3625, cash0: 33436.0875, comp0: 34456.0875, bSi1: 27549, bHf1: 31318.533035714, pSi1: 2892.645, pHf1: 3758.223964286, p1: 6650.868964286, eSi1: 6529.113, eHf1: 3758.223964286, e1: 10287.336964286, s1: 31318.533035714, cost1: 41605.87, taxable1: 17667.664071429, tax1: 2123.532814286, cash1: 22544.131257143, comp1: 30060.579185714, delta: 8681.466964286, deltaE: 8681.466964286, deltaP: 5352.318964286, lossCash: 10891.956242857, lossComp: 4395.508314286, taxSaving: 3141.829685714, hfGain: 6496.447928571 }
+    },
+    {
+      name: "F6 高下限 + 低薪（解为负，应报不可行）",
+      params: { salary: 1000, siBaseBefore: 1000, hfBaseBefore: 1000, pSiRate: 10.5, eSiRate: 23.7, pHfRate: 12, eHfRate: 5, eHfRateAfter: 5, siFloor: 20000, siCap: 40000, hfFloor: 0, hfCap: 0, linked: true, deduction: 0 },
+      expected: { salary: 1000, bSi0: 1000, bHf0: 1000, pSi0: 105, pHf0: 120, p0: 225, eSi0: 237, eHf0: 50, e0: 287, cost0: 1287, taxable0: 0, tax0: 0, cash0: 775, comp0: 945, bSi1: 20000, bHf1: 0, pSi1: 2100, pHf1: 0, p1: 2100, eSi1: 4740, eHf1: 0, e1: 4740, s1: -3453, cost1: 1287, taxable1: 0, tax1: 0, cash1: -5553, comp1: -5553, delta: 4453, deltaE: 4453, deltaP: 1875, lossCash: 6328, lossComp: 6498, taxSaving: 0, hfGain: -170 }
+    }
+  ];
+  /* FIXTURES-END */
+
+  function selfTest() {
+    var tol = 1e-6, items = [], passed = 0;
+    for (var i = 0; i < FIXTURES.length; i++) {
+      var f = FIXTURES[i], r = compute(f.params), bad = [], maxDiff = 0;
+      for (var k in f.expected) {
+        if (!Object.prototype.hasOwnProperty.call(f.expected, k)) continue;
+        var d = Math.abs(r[k] - f.expected[k]);
+        if (d > maxDiff) maxDiff = d;
+        if (d > tol) bad.push(k + ' 期望 ' + f.expected[k] + '，实得 ' + r[k]);
+      }
+      if (!bad.length) passed++;
+      items.push({ name: f.name, ok: !bad.length, maxDiff: maxDiff, bad: bad });
+    }
+    return { total: FIXTURES.length, passed: passed, items: items };
+  }
+
+  root.__ENGINE__ = {
+    compute: compute,
+    costAt: costAt,
+    clamp: clamp,
+    taxOf: taxOf,
+    selfTest: selfTest,
+    FIXTURES: FIXTURES
+  };
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+/* ENGINE-END */
+
+(function () {
+  'use strict';
+  var Engine = globalThis.__ENGINE__;
+
+  var state = {
+    salary: 10000,
+    siBaseBefore: 5510,
+    hfBaseBefore: 6000,
+    pSiRate: 10.5,
+    eSiRate: 23.7,
+    pHfRate: 12,
+    eHfRate: 5,
+    eHfRateAfter: 5,
+    siFloor: 5510,
+    siCap: 27549,
+    hfFloor: 2300,
+    hfCap: 41538,
+    deduction: 0,
+    mode: 'long',
+    hrCut: 2200
+  };
+
+  /* ---------------- 格式化 ---------------- */
+  function money(v, dec) {
+    if (v === Infinity) return '不封顶';
+    if (!isFinite(v)) return '—';
+    dec = dec == null ? 2 : dec;
+    var neg = v < 0;
+    var s = Math.abs(v).toFixed(dec);
+    var parts = s.split('.');
+    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return (neg ? '-' : '') + '¥' + parts[0] + (dec > 0 ? '.' + parts[1] : '');
+  }
+  function plain(v, dec) {
+    if (v === Infinity) return '∞';
+    if (!isFinite(v)) return '—';
+    dec = dec == null ? 2 : dec;
+    var s = Math.abs(v).toFixed(dec);
+    var parts = s.split('.');
+    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return (v < 0 ? '-' : '') + parts[0] + (dec > 0 ? '.' + parts[1] : '');
+  }
+  function pct(v, dec) {
+    dec = dec == null ? 2 : dec;
+    return v.toFixed(dec) + '%';
+  }
+  function signedMoney(v) {
+    if (Math.abs(v) < 0.005) return '0.00';
+    return (v > 0 ? '+' : '-') + plain(Math.abs(v));
+  }
+  function el(id) { return document.getElementById(id); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); }
+  function round2(v) { return Math.round(v * 100) / 100; }
+  function round6(v) { return Math.round(v * 1e6) / 1e6; }
+
+  function paramsFor(mode) {
+    var p = {}, k;
+    for (k in state) if (Object.prototype.hasOwnProperty.call(state, k)) p[k] = state[k];
+    p.linked = mode === 'long';
+    return p;
+  }
+
+  /* ---------------- 绑定 ---------------- */
+  function bindNum(key, numId, rangeId) {
+    var nEl = el(numId), rEl = rangeId ? el(rangeId) : null;
+    if (nEl) nEl.addEventListener('input', function () {
+      if (nEl.value === '' || !isFinite(Number(nEl.value))) return;
+      state[key] = Number(nEl.value);
+      if (rEl) rEl.value = state[key];
+      render();
+    });
+    if (nEl) nEl.addEventListener('blur', function () {
+      if (nEl.value === '' || !isFinite(Number(nEl.value))) nEl.value = state[key];
+    });
+    if (rEl) rEl.addEventListener('input', function () {
+      state[key] = Number(rEl.value);
+      if (nEl) nEl.value = state[key];
+      render();
+    });
+  }
+
+  /* 金额与基数双向绑定：记住最后一次编辑的是谁，改费率时保留人工录入的那个值 */
+  function bindPair(numId, rangeId, baseId, baseRangeId, baseKey, rateKey, anchorRef) {
+    var nEl = el(numId), rEl = el(rangeId), bEl = el(baseId), bRg = el(baseRangeId);
+
+    function setBase(v) {
+      state[baseKey] = v;
+      if (bEl && bEl !== document.activeElement) bEl.value = round6(v);
+      if (bRg) bRg.value = v;
+    }
+    nEl.addEventListener('input', function () {
+      if (nEl.value === '' || !isFinite(Number(nEl.value))) return;
+      anchorRef.v = 'amount';
+      if (state[rateKey] <= 0) { nEl.value = round2(state[baseKey] * state[rateKey] / 100); return; }
+      setBase(Number(nEl.value) * 100 / state[rateKey]);
+      render();
+    });
+    rEl.addEventListener('input', function () {
+      anchorRef.v = 'amount';
+      if (state[rateKey] <= 0) { rEl.value = 0; nEl.value = 0; return; }
+      setBase(Number(rEl.value) * 100 / state[rateKey]);
+      render();
+    });
+    bEl.addEventListener('input', function () {
+      if (bEl.value === '' || !isFinite(Number(bEl.value))) return;
+      anchorRef.v = 'base';
+      state[baseKey] = Number(bEl.value);
+      if (bRg) bRg.value = state[baseKey];
+      render();
+    });
+    if (bRg) bRg.addEventListener('input', function () {
+      anchorRef.v = 'base';
+      state[baseKey] = Number(bRg.value);
+      if (bEl) bEl.value = state[baseKey];
+      render();
+    });
+  }
+
+  var anchorSi = { v: 'base' };
+  var anchorHf = { v: 'base' };
+
+  /* ---------------- 表格片段 ---------------- */
+  function cmpRow(label, a, b, opts) {
+    opts = opts || {};
+    var d = b - a;
+    var cls = Math.abs(d) < 0.005 ? 'flat' : ('chg' + (d < 0 && opts.loss ? ' neg' : ''));
+    var dt = signedMoney(d);
+    return '<tr class="' + (opts.cls || '') + '">' +
+      '<td>' + label + (opts.tiny ? '<span class="tiny">' + opts.tiny + '</span>' : '') + '</td>' +
+      '<td class="money">' + money(a) + '</td>' +
+      '<td class="money">' + money(b) + '<span class="d-inline ' + cls + '">' + dt + '</span></td>' +
+      '<td class="money d-col"><span class="' + cls + '">' + dt + '</span></td>' +
+      '</tr>';
+  }
+
+  /* ---------------- 主渲染 ---------------- */
+  function render() {
+    /* 先按锚点校准基数，再计算——否则改费率那一次渲染会用旧基数 */
+    reconcileAnchor('si');
+    reconcileAnchor('hf');
+
+    var rLong = Engine.compute(paramsFor('long'));
+    var rYear = Engine.compute(paramsFor('year'));
+    var r = state.mode === 'long' ? rLong : rYear;
+    var rOther = state.mode === 'long' ? rYear : rLong;
+
+    syncAmountDisplay(r, 'si');
+    syncAmountDisplay(r, 'hf');
+
+    /* 口径切换 */
+    el('seg-long').className = state.mode === 'long' ? 'on' : '';
+    el('seg-year').className = state.mode === 'year' ? 'on' : '';
+    el('out-other').textContent = '另一口径：' + money(rOther.delta) + '/月（' + (state.mode === 'long' ? '当年' : '长期') + '）';
+
+    /* 头部大数字 */
+    var up = r.delta < 0;
+    el('out-delta-label').textContent = up ? '理论上应加薪（成本不变前提下）' : '每月需下调（税前）';
+    el('out-delta').textContent = plain(Math.abs(r.delta));
+    el('out-delta-sub').innerHTML = up
+      ? '降薪额为负：合规后单位缴费反而更低，可加薪 ' + money(-r.delta) + ' 而总成本不变'
+      : '相当于月薪下调 <b>' + pct(Math.abs(r.deltaPct) * 100) + '</b>　·　年化 <b>' + money(Math.abs(r.delta) * 12) +
+        '</b>　·　= 单位缴费增加额 ' + money(r.deltaE);
+
+    el('out-s1').textContent = r.feasible ? money(r.s1) : '不可行';
+    el('out-cashloss').textContent = money(r.lossCash);
+    el('out-comploss').textContent = money(r.lossComp);
+
+    el('out-mode-note').innerHTML = state.mode === 'long'
+      ? '长期口径：缴费基数按降薪后工资重新核定（次年 7 月基数调整）。<b>签长期降薪协议应按这个数</b>，否则次年基数重算后企业会再省一笔。'
+      : '当年口径：当年基数已核定、不随降薪调整。仅适用于不满一年的过渡安排；写进长期合同会让企业在次年基数重算后二次获益。';
+
+    /* 一句话结论 */
+    if (up) {
+      el('out-punch').innerHTML = '员工侧：税后现金 <span class="m">' + plain(r.cash0) + '</span> → <span class="m">' + plain(r.cash1) +
+        '</span>（多 <b>' + plain(-r.lossCash) + '</b>）；双边公积金 <span class="m">' + plain(r.hfTotal0) + '</span> → <span class="m">' + plain(r.hfTotal1) +
+        '</span>。企业侧：总成本 <span class="m">' + plain(r.cost1) + '</span>，与合规前持平。';
+    } else {
+      el('out-punch').innerHTML = '员工侧：税后现金 <span class="m">' + plain(r.cash0) + '</span> → <span class="m">' + plain(r.cash1) +
+        '</span>（少 <b>' + plain(r.lossCash) + '</b>）；双边公积金 <span class="m">' + plain(r.hfTotal0) + '</span> → <span class="m">' + plain(r.hfTotal1) +
+        '</span>（' + (r.hfGain >= 0 ? '多 ' : '少 ') + plain(Math.abs(r.hfGain)) + '）；个税 <span class="m">' + plain(r.tax0) +
+        '</span> → <span class="m">' + plain(r.tax1) + '</span>（少 ' + plain(r.taxSaving) + '）。<br>综合所得 <span class="m">' + plain(r.comp0) +
+        '</span> → <span class="m">' + plain(r.comp1) + '</span>，少 <b>' + plain(r.lossComp) + '</b>。企业侧：总成本 <span class="m">' + plain(r.cost1) + '</span>，持平。';
+    }
+
+    /* 警告 */
+    var warns = [];
+    if (!r.feasible) {
+      warns.push('<div class="banner bad"><b>参数不可行</b>：按「总成本不变」反推出的月薪为 ' + money(r.s1) +
+        '，已经小于 0——说明仅靠降薪无法消化合规成本，差额只能由企业承担。</div>');
+    }
+    if (r.flags.nearZeroSalary) {
+      warns.push('<div class="banner warn">降薪后月薪不足原工资的 10%，降薪额已接近工资总额，建议检查基数上下限与费率是否填错。</div>');
+    }
+    if (r.flags.siCapHit || r.flags.hfCapHit) {
+      var t = [];
+      if (r.flags.siCapHit) t.push('社保按上限 ' + money(r.limits.siCap, 0) + ' 封顶');
+      if (r.flags.hfCapHit) t.push('公积金按上限 ' + money(r.limits.hfCap, 0) + ' 封顶');
+      warns.push('<div class="banner info">合规后基数触发上限：' + t.join('；') + '。超出部分不再产生缴费。</div>');
+    }
+    if (r.flags.siFloorHit || r.flags.hfFloorHit) {
+      var t2 = [];
+      if (r.flags.siFloorHit) t2.push('社保按下限 ' + money(r.limits.siFloor, 0) + ' 托底');
+      if (r.flags.hfFloorHit) t2.push('公积金按下限 ' + money(r.limits.hfFloor, 0) + ' 托底');
+      warns.push('<div class="banner info">合规后基数触发下限：' + t2.join('；') + '。工资再低也要按此基数缴。</div>');
+    }
+    if (r.flags.hfRateMismatch) {
+      warns.push('<div class="banner warn"><b>合规后单位公积金 ' + pct(r.eHfRateAfter, 2) + ' ≠ 个人 ' + pct(r.pHfRate, 2) +
+        '</b>：多数城市要求单位与个人缴存比例一致。若当地要求一致，把「合规后单位比例」改为 ' + plain(r.pHfRate, 2) +
+        '——降薪额会变大，但你的综合所得未必变差，先看第 03 节。</div>');
+    }
+    if (r.flags.bSi0BelowFloor || r.flags.bHf0BelowFloor) {
+      var t3 = [];
+      if (r.flags.bSi0BelowFloor) t3.push('社保基数 ' + money(r.bSi0, 0) + ' 低于下限 ' + money(r.limits.siFloor, 0));
+      if (r.flags.bHf0BelowFloor) t3.push('公积金基数 ' + money(r.bHf0, 0) + ' 低于下限 ' + money(r.limits.hfFloor, 0));
+      warns.push('<div class="banner warn">合规前本身就低于下限：' + t3.join('；') + '。这属于「连下限都没缴到」，比单纯压低基数风险更高。</div>');
+    }
+    if (r.flags.bSi0AboveSalary || r.flags.bHf0AboveSalary) {
+      warns.push('<div class="banner warn">合规前基数高于当前月薪，通常只在年终奖摊入或基数按上年高薪核定时出现，请确认参数。</div>');
+    }
+    el('out-warn').innerHTML = warns.join('');
+
+    /* 企业侧 */
+    var co = [];
+    co.push(cmpRow('税前月薪', r.salary, r.s1, { cls: 'key' }));
+    co.push(cmpRow('单位社保', r.eSi0, r.eSi1));
+    co.push(cmpRow('单位公积金', r.eHf0, r.eHf1));
+    co.push(cmpRow('企业总成本', r.cost0, r.cost1, { cls: 'sum' }));
+    el('out-cmp-co').innerHTML = co.join('');
+
+    /* 员工侧 */
+    var ee = [];
+    ee.push(cmpRow('税前月薪', r.salary, r.s1));
+    ee.push(cmpRow('个人社保', r.pSi0, r.pSi1));
+    ee.push(cmpRow('个人公积金', r.pHf0, r.pHf1));
+    ee.push(cmpRow('个税（估算）', r.tax0, r.tax1));
+    ee.push(cmpRow('税后现金', r.cash0, r.cash1, { cls: 'sum', loss: true }));
+    ee.push(cmpRow('双边公积金', r.hfTotal0, r.hfTotal1, { cls: 'sum', tiny: '个人 + 单位，都进你的账户' }));
+    ee.push(cmpRow('综合所得', r.comp0, r.comp1, { cls: 'key', loss: true, tiny: '税后现金 + 双边公积金' }));
+    el('out-cmp-ee').innerHTML = ee.join('');
+
+    renderHf(r);
+    renderHr(r);
+    renderVars(r);
+    renderChecks(r, rLong, rYear);
+    renderSteps(r);
+  }
+
+  function idsFor(kind) {
+    return kind === 'si'
+      ? { amt: 'in-siAmount', amtR: 'rg-siAmount', base: 'in-siBase', baseR: 'rg-siBase', baseKey: 'siBaseBefore', rateKey: 'pSiRate' }
+      : { amt: 'in-hfAmount', amtR: 'rg-hfAmount', base: 'in-hfBase', baseR: 'rg-hfBase', baseKey: 'hfBaseBefore', rateKey: 'pHfRate' };
+  }
+
+  /* 金额是人工录入的锚点：改费率时保持金额不变，反推基数 */
+  function reconcileAnchor(kind) {
+    var anchor = kind === 'si' ? anchorSi : anchorHf;
+    if (anchor.v !== 'amount') return;
+    var k = idsFor(kind);
+    var nEl = el(k.amt), rate = state[k.rateKey];
+    var amt = parseFloat(nEl.value);
+    if (!isFinite(amt) || rate <= 0) return;
+    if (Math.abs(amt - state[k.baseKey] * rate / 100) <= 0.005) return;
+    var newBase = amt * 100 / rate;
+    state[k.baseKey] = newBase;
+    var bEl = el(k.base), bRg = el(k.baseR);
+    if (bEl && bEl !== document.activeElement) bEl.value = round6(newBase);
+    if (bRg) bRg.value = newBase;
+  }
+
+  function syncAmountDisplay(r, kind) {
+    var k = idsFor(kind);
+    var nEl = el(k.amt), rEl = el(k.amtR);
+    var base = kind === 'si' ? r.bSi0 : r.bHf0;
+    var rate = kind === 'si' ? r.pSiRate : r.pHfRate;
+    var show = round2(base * rate / 100);
+    if (nEl && nEl !== document.activeElement) nEl.value = show;
+    if (rEl) rEl.value = show;
+  }
+
+  /* ---------------- 公积金比例对比 ---------------- */
+  function renderHf(r) {
+    /* 固定当前合规基数、只改比例，才能把「资金去向」从「基数随薪下降」里剥离出来 */
+    var base = paramsFor('year');
+    var cur = state.eHfRateAfter;
+    var set = {};
+    [5, 8, 12, cur].forEach(function (v) { set[v] = 1; });
+    var rates = Object.keys(set).map(Number).sort(function (a, b) { return a - b; });
+
+    var rows = [], curRes = null, twelve = null;
+    for (var i = 0; i < rates.length; i++) {
+      var x = rates[i];
+      var v = Engine.compute(Object.assign({}, base, { eHfRateAfter: x }));
+      if (Math.abs(x - cur) < 1e-9) curRes = v;
+      if (Math.abs(x - 12) < 1e-9) twelve = v;
+      var isCur = Math.abs(x - cur) < 1e-9;
+      rows.push('<tr' + (isCur ? ' class="key"' : '') + '>' +
+        '<td>' + plain(x, 1) + '%' + (isCur ? ' <span class="tiny" style="display:inline">当前</span>' : '') + '</td>' +
+        '<td class="money">' + money(v.delta) + '</td>' +
+        '<td class="money">' + money(v.cash1) + '</td>' +
+        '<td class="money">' + money(v.comp1) + '</td>' +
+        '</tr>');
+    }
+    el('out-hf-body').innerHTML = rows.join('');
+
+    if (curRes && twelve && Math.abs(cur - 12) > 1e-9) {
+      var dDelta = twelve.delta - curRes.delta;
+      var dCash = twelve.cash1 - curRes.cash1;
+      var dComp = twelve.comp1 - curRes.comp1;
+      var dTax = curRes.tax1 - twelve.tax1;
+      el('out-hf-note').innerHTML = '从 ' + plain(cur, 1) + '% 提到 12%：降薪额 <b>' + signedMoney(dDelta) + '</b>，税后现金 <b>' +
+        signedMoney(dCash) + '</b>，但个税少 <b>' + plain(dTax) + '</b>、双边公积金多 <b>' +
+        plain(twelve.hfTotal1 - curRes.hfTotal1) + '</b>，综合所得 <b>' + signedMoney(dComp) + '</b>/月。' +
+        (dComp >= -0.005 ? '现金少了，你自己的账户多了——只看现金会得出反向结论。' : '本例中综合所得未上升，通常是基数触顶或个税为 0 所致。');
+    } else if (curRes) {
+      el('out-hf-note').textContent = '当前比例已是 12%，可把「合规后单位比例」调低对比资金去向。';
+    } else {
+      el('out-hf-note').textContent = '—';
+    }
+  }
+
+  /* ---------------- HR 对比 ---------------- */
+  function variant(over) {
+    var p = paramsFor(state.mode), k;
+    for (k in over) p[k] = over[k];
+    return Engine.compute(p);
+  }
+
+  function renderHr(r) {
+    var hr = state.hrCut;
+    var diff = hr - r.delta;
+
+    var head;
+    if (Math.abs(diff) < 0.5) {
+      head = '你输入的 ' + money(hr) + ' 与理论值 ' + money(r.delta) + ' 基本一致（差 ' + money(Math.abs(diff)) + '）。这个数字至少算对了。';
+    } else if (diff > 0) {
+      head = 'HR 提出的 <b>' + money(hr) + '</b> 比理论值 <b>' + money(r.delta) + '</b> 多降 <b>' + money(diff) +
+        '</b>/月，年化 <b>' + money(diff * 12) + '</b>。多出来的部分不对应任何企业成本，等于从工资里净扣。';
+    } else {
+      head = 'HR 提出的 <b>' + money(hr) + '</b> 比理论值 <b>' + money(r.delta) + '</b> 少降 <b>' + money(-diff) +
+        '</b>/月，年化 <b>' + money(-diff * 12) + '</b>。差额可能由企业自行消化，也可能只是口径不同。';
+    }
+    head += '<div style="margin-top:6px;font-size:11.8px;opacity:.85">差额直算：' + money(hr) + ' − ' + money(r.delta) + ' = ' + signedMoney(diff) + ' 元/月　·　当前口径：' +
+      (state.mode === 'long' ? '长期（基数随薪）' : '当年（基数锁定）') + '</div>';
+    el('out-hr-verdict').innerHTML = head;
+
+    var list = [];
+    list.push({ name: '单位缴费增加额（理论口径）', delta: r.delta, note: '降薪额 = 企业多缴的部分' });
+    if (r.deltaP > 0.005) {
+      list.push({ name: '单位 + 个人缴费增加额', delta: r.delta + r.deltaP, note: '把个人多缴的部分也算进降薪额' });
+    }
+    if (Math.abs(r.eHfRateAfter - r.pHfRate) > 0.001) {
+      list.push({ name: '合规后单位公积金按 ' + plain(r.pHfRate, 2) + '% 计', delta: variant({ eHfRateAfter: r.pHfRate }).delta, note: '单位与个人比例一致口径' });
+    }
+    var noLimit = variant({ siFloor: 0, siCap: 0, hfFloor: 0, hfCap: 0 });
+    if (Math.abs(noLimit.delta - r.delta) > 0.005) {
+      list.push({ name: '不设基数上下限', delta: noLimit.delta, note: '全额工资 × 费率，不封顶不托底' });
+    }
+    var otherMode = Engine.compute(paramsFor(state.mode === 'long' ? 'year' : 'long'));
+    if (Math.abs(otherMode.delta - r.delta) > 0.005) {
+      list.push({
+        name: state.mode === 'long' ? '按当年口径（基数锁定）' : '按长期口径（基数随薪）',
+        delta: otherMode.delta,
+        note: '换一种基数口径的结果'
+      });
+    }
+    list.push({ name: '只补社保差额', delta: r.eSi1 - r.eSi0, note: '公积金不动' });
+    list.push({ name: '只补公积金差额', delta: r.eHf1 - r.eHf0, note: '社保不动' });
+
+    var uniq = [], seen = {};
+    for (var i = 0; i < list.length; i++) {
+      var key = Math.round(list[i].delta * 100);
+      if (seen[key]) continue;
+      seen[key] = 1;
+      uniq.push(list[i]);
+    }
+
+    var best = -1, bestGap = Infinity;
+    for (var m = 0; m < uniq.length; m++) {
+      var g = Math.abs(uniq[m].delta - hr);
+      if (g < bestGap) { bestGap = g; best = m; }
+    }
+
+    var html = '';
+    for (var j = 0; j < uniq.length; j++) {
+      var it = uniq[j], gap = hr - it.delta;
+      var isClosest = j === best && bestGap < Math.abs(diff) - 0.005 && uniq.length > 1;
+      var mark = isClosest
+        ? ' <span style="font-family:var(--mono);font-size:10.5px;color:var(--accent);border:1px solid #f0d6c6;border-radius:4px;padding:0 4px;margin-left:4px">最接近</span>' : '';
+      html += '<tr' + (isClosest ? ' class="key"' : '') + '>' +
+        '<td>' + esc(it.name) + mark + '<span class="tiny">' + esc(it.note) + '</span></td>' +
+        '<td class="money">' + money(it.delta) + '</td>' +
+        '<td class="money">' + signedMoney(gap) + '</td>' +
+        '</tr>';
+    }
+    el('out-hr-diag').innerHTML = html;
+  }
+
+  /* ---------------- 中间变量 ---------------- */
+  function renderVars(r) {
+    var rows = [];
+    function row(sym, name, val, formula, cls) {
+      rows.push('<tr' + (cls ? ' class="' + cls + '"' : '') + '>' +
+        '<td class="varname">' + sym + '</td>' +
+        '<td>' + name + '</td>' +
+        '<td class="money col-val">' + val + '</td>' +
+        '<td class="formula col-fx">' + formula + '</td>' +
+        '</tr>');
+    }
+
+    var lim = r.limits;
+    var baseSrc = r.linked ? r.s1 : r.salary;
+
+    row('S⁰', '合规前税前月薪', money(r.salary), '输入参数');
+    row('B_SI⁰', '合规前社保基数（等效）', money(r.bSi0), '输入；个人社保 ' + money(r.pSi0) + ' ÷ ' + pct(r.pSiRate) + ' = ' + plain(r.bSi0));
+    row('P_SI⁰', '个人社保缴费', money(r.pSi0), plain(r.bSi0) + ' × ' + pct(r.pSiRate) + ' = ' + plain(r.pSi0));
+    row('E_SI⁰', '单位社保缴费', money(r.eSi0), plain(r.bSi0) + ' × ' + pct(r.eSiRate) + ' = ' + plain(r.eSi0));
+    row('B_HF⁰', '合规前公积金基数', money(r.bHf0), '输入');
+    row('P_HF⁰', '个人公积金缴费', money(r.pHf0), plain(r.bHf0) + ' × ' + pct(r.pHfRate) + ' = ' + plain(r.pHf0));
+    row('E_HF⁰', '单位公积金缴费', money(r.eHf0), plain(r.bHf0) + ' × ' + pct(r.eHfRate) + ' = ' + plain(r.eHf0));
+    row('C⁰', '合规前企业总成本', money(r.cost0), plain(r.salary) + ' + ' + plain(r.e0) + ' = ' + plain(r.cost0), 'sum');
+    row('B_SI¹', '合规后社保基数', money(r.bSi1), 'clamp(' + plain(baseSrc) + ', ' + plain(lim.siFloor, 0) + ', ' + plain(lim.siCap, 0) + ') = ' + plain(r.bSi1));
+    row('B_HF¹', '合规后公积金基数', money(r.bHf1), 'clamp(' + plain(baseSrc) + ', ' + plain(lim.hfFloor, 0) + ', ' + plain(lim.hfCap, 0) + ') = ' + plain(r.bHf1));
+    row('E_SI¹', '合规后单位社保', money(r.eSi1), plain(r.bSi1) + ' × ' + pct(r.eSiRate) + ' = ' + plain(r.eSi1));
+    row('E_HF¹', '合规后单位公积金', money(r.eHf1), plain(r.bHf1) + ' × ' + pct(r.eHfRateAfter) + ' = ' + plain(r.eHf1));
+    row('E¹', '合规后单位缴费合计', money(r.e1), plain(r.eSi1) + ' + ' + plain(r.eHf1) + ' = ' + plain(r.e1), 'sum');
+    row('S¹', '降薪后税前月薪', money(r.s1),
+      r.linked
+        ? '分段解析解：S¹ + clamp(S¹)·(社保 + 公积金费率) = C⁰'
+        : plain(r.cost0) + ' − ' + plain(r.e1) + ' = ' + plain(r.s1), 'key');
+    row('Δ', '理论应降薪额', money(r.delta), plain(r.salary) + ' − ' + plain(r.s1) + ' = ' + plain(r.delta), 'key');
+    row('ΔE', '单位缴费增加额', money(r.deltaE), plain(r.e1) + ' − ' + plain(r.e0) + ' = ' + plain(r.deltaE));
+    row('T⁰', '合规前个税（估算）', money(r.tax0), 'max(0, ' + plain(r.salary) + ' − ' + plain(r.p0) + ' − 5000 − ' + plain(r.deduction, 0) + ') = ' + plain(r.taxable0) + '，查表');
+    row('T¹', '合规后个税（估算）', money(r.tax1), 'max(0, ' + plain(r.s1) + ' − ' + plain(r.p1) + ' − 5000 − ' + plain(r.deduction, 0) + ') = ' + plain(r.taxable1) + '，查表');
+    row('CASH⁰', '合规前税后现金', money(r.cash0), plain(r.salary) + ' − ' + plain(r.p0) + ' − ' + plain(r.tax0) + ' = ' + plain(r.cash0));
+    row('CASH¹', '合规后税后现金', money(r.cash1), plain(r.s1) + ' − ' + plain(r.p1) + ' − ' + plain(r.tax1) + ' = ' + plain(r.cash1));
+    row('HF¹', '合规后双边公积金', money(r.hfTotal1), plain(r.pHf1) + ' + ' + plain(r.eHf1) + ' = ' + plain(r.hfTotal1));
+    row('COMP⁰', '合规前综合所得', money(r.comp0), plain(r.cash0) + ' + ' + plain(r.hfTotal0) + ' = ' + plain(r.comp0), 'sum');
+    row('COMP¹', '合规后综合所得', money(r.comp1), plain(r.cash1) + ' + ' + plain(r.hfTotal1) + ' = ' + plain(r.comp1), 'key');
+
+    el('out-vars').innerHTML = rows.join('');
+  }
+
+  /* ---------------- 校验 ---------------- */
+  function renderChecks(r, rLong, rYear) {
+    var items = [];
+    function add(name, expr, residual, tol) {
+      items.push({ name: name, expr: expr, residual: residual, ok: Math.abs(residual) <= tol, tol: tol });
+    }
+    add('企业总成本守恒', 'C¹ − C⁰', r.cost1 - r.cost0, 0.005);
+    add('降薪额 = 单位缴费增加额', 'Δ − (E¹ − E⁰)', r.delta - (r.e1 - r.e0), 0.005);
+    add('综合所得 = 税后现金 + 双边公积金', 'COMP¹ − (CASH¹ + P_HF¹ + E_HF¹)', r.comp1 - (r.cash1 + r.pHf1 + r.eHf1), 0.005);
+    add('综合所得 = 税前 − 个人社保 − 个税 + 单位公积金', 'COMP¹ − (S¹ − P_SI¹ − T¹ + E_HF¹)', r.comp1 - (r.s1 - r.pSi1 - r.tax1 + r.eHf1), 0.005);
+    add('税后现金 = 税前 − 个人社保 − 个人公积金 − 个税', 'CASH¹ − (S¹ − P_SI¹ − P_HF¹ − T¹)', r.cash1 - (r.s1 - r.pSi1 - r.pHf1 - r.tax1), 0.005);
+    add('个人社保 = 基数 × 比例（后）', 'P_SI¹ − B_SI¹ × p_SI', r.pSi1 - r.bSi1 * r.pSiRate / 100, 5e-7 * Math.max(1, r.pSi1));
+    add('个税落在合理区间', '0 ≤ T¹ ≤ S¹', r.tax1 < 0 ? r.tax1 : (r.tax1 > r.s1 ? r.tax1 - r.s1 : 0), 1e-6);
+    add('合规后社保基数在区间内', 'B_SI¹ ∈ [下限, 上限]',
+      r.bSi1 < r.limits.siFloor ? r.bSi1 - r.limits.siFloor : (r.bSi1 > r.limits.siCap ? r.bSi1 - r.limits.siCap : 0), 1e-6);
+    add('合规后公积金基数在区间内', 'B_HF¹ ∈ [下限, 上限]',
+      r.bHf1 < r.limits.hfFloor ? r.bHf1 - r.limits.hfFloor : (r.bHf1 > r.limits.hfCap ? r.bHf1 - r.limits.hfCap : 0), 1e-6);
+    if (r.linked) add('长期口径求解残差', 'C¹(S¹) − C⁰', r.residual, 0.005);
+
+    var html = '';
+    for (var i = 0; i < items.length; i++) {
+      var it = items[i];
+      var resTxt = Math.abs(it.residual) < 1e-9 ? '0（精确）' : '|残差| = ' + Math.abs(it.residual).toExponential(2);
+      html += '<div class="checkline">' +
+        '<span class="mark ' + (it.ok ? 'ok' : 'no') + '">' + (it.ok ? '✓' : '✗') + '</span>' +
+        '<div class="body"><div class="nm">' + it.name + '</div><div class="fx">' + esc(it.expr) + '</div></div>' +
+        '<span class="res' + (it.ok ? '' : ' bad') + '">' + resTxt + '</span>' +
+        '</div>';
+    }
+    el('out-checks').innerHTML = html;
+  }
+
+  function renderSelfTest() {
+    var st = Engine.selfTest();
+    var okAll = st.passed === st.total;
+    var lines = '';
+    for (var j = 0; j < st.items.length; j++) {
+      var s = st.items[j];
+      lines += '<div>' + (s.ok ? '✓ ' : '✗ ') + esc(s.name) + '　最大偏差 ' + s.maxDiff.toExponential(1) +
+        (s.ok ? '' : '　' + esc(s.bad.join('; '))) + '</div>';
+    }
+    el('out-selftest').innerHTML =
+      '<span class="badge' + (okAll ? '' : ' no') + '">' + st.passed + '/' + st.total + '</span>' +
+      '<span class="txt">内置固定用例自检（期望值来自独立 Python 参考实现，非页面自身）</span>' +
+      '<details><summary>查看用例</summary>' + lines + '</details>';
+  }
+
+  /* ---------------- 复核步骤 ---------------- */
+  function renderSteps(r) {
+    var s = [];
+    s.push('合规前个人缴费：个人社保 = ' + plain(r.bSi0) + ' × ' + pct(r.pSiRate) + ' = <b>' + plain(r.pSi0) + '</b>；个人公积金 = ' +
+      plain(r.bHf0) + ' × ' + pct(r.pHfRate) + ' = <b>' + plain(r.pHf0) + '</b>；合计 <b>' + plain(r.p0) + '</b>。');
+    s.push('合规前单位缴费：单位社保 = ' + plain(r.bSi0) + ' × ' + pct(r.eSiRate) + ' = <b>' + plain(r.eSi0) + '</b>；单位公积金 = ' +
+      plain(r.bHf0) + ' × ' + pct(r.eHfRate) + ' = <b>' + plain(r.eHf0) + '</b>；合计 <b>' + plain(r.e0) + '</b>。');
+    s.push('合规前企业总成本：' + plain(r.salary) + ' + ' + plain(r.e0) + ' = <b>' + plain(r.cost0) + '</b>。（这就是要守住的那个数）');
+    var stepBase = r.linked ? r.s1 : r.salary;
+    s.push('合规后缴费基数：社保 = clamp(' + plain(stepBase) + ', ' + plain(r.limits.siFloor, 0) + ', ' + plain(r.limits.siCap, 0) +
+      ') = <b>' + plain(r.bSi1) + '</b>；公积金 = clamp(' + plain(stepBase) + ', ' + plain(r.limits.hfFloor, 0) + ', ' + plain(r.limits.hfCap, 0) +
+      ') = <b>' + plain(r.bHf1) + '</b>。' + (r.linked ? '（基数随新工资重算，S¹ 出现在等式两边，需解方程）' : ''));
+    s.push('合规后单位缴费：单位社保 = ' + plain(r.bSi1) + ' × ' + pct(r.eSiRate) + ' = ' + plain(r.eSi1) + '；单位公积金 = ' +
+      plain(r.bHf1) + ' × ' + pct(r.eHfRateAfter) + ' = ' + plain(r.eHf1) + '；合计 <b>' + plain(r.e1) + '</b>。');
+    s.push('反推新工资：' + plain(r.cost0) + ' − ' + plain(r.e1) + ' = <b>' + plain(r.s1) + '</b>，即降薪 <b>' +
+      plain(r.delta) + '</b>（降幅 ' + pct(Math.abs(r.deltaPct) * 100) + '）。');
+    s.push('验算总成本：' + plain(r.s1) + ' + ' + plain(r.e1) + ' = ' + plain(r.s1 + r.e1) + '，与合规前 ' + plain(r.cost0) + ' 相等 ✓');
+    s.push('个税估算：合规前 max(0, ' + plain(r.salary) + ' − ' + plain(r.p0) + ' − 5000 − ' + plain(r.deduction, 0) + ') = ' + plain(r.taxable0) +
+      ' → 个税 ' + plain(r.tax0) + '；合规后 max(0, ' + plain(r.s1) + ' − ' + plain(r.p1) + ' − 5000 − ' + plain(r.deduction, 0) + ') = ' +
+      plain(r.taxable1) + ' → 个税 ' + plain(r.tax1) + '。');
+    s.push('员工侧：税后现金 = ' + plain(r.s1) + ' − ' + plain(r.p1) + ' − ' + plain(r.tax1) + ' = <b>' + plain(r.cash1) + '</b>（合规前 ' +
+      plain(r.cash0) + '，少 ' + plain(r.lossCash) + '）；双边公积金 = ' + plain(r.pHf1) + ' + ' + plain(r.eHf1) + ' = ' + plain(r.hfTotal1) +
+      '（合规前 ' + plain(r.hfTotal0) + '）；综合所得 = ' + plain(r.cash1) + ' + ' + plain(r.hfTotal1) + ' = <b>' + plain(r.comp1) +
+      '</b>，少 <b>' + plain(r.lossComp) + '</b>。');
+
+    var html = '';
+    for (var i = 0; i < s.length; i++) html += '<li><div class="eq">' + s[i] + '</div></li>';
+    el('out-steps').innerHTML = html;
+  }
+
+  /* ---------------- 初始化 ---------------- */
+  function init() {
+    bindNum('salary', 'in-salary', 'rg-salary');
+    bindNum('pSiRate', 'in-pSiRate', 'rg-pSiRate');
+    bindNum('eSiRate', 'in-eSiRate', 'rg-eSiRate');
+    bindNum('pHfRate', 'in-pHfRate', 'rg-pHfRate');
+    bindNum('eHfRate', 'in-eHfRate', 'rg-eHfRate');
+    bindNum('eHfRateAfter', 'in-eHfRateAfter', 'rg-eHfRateAfter');
+    bindNum('siFloor', 'in-siFloor', null);
+    bindNum('siCap', 'in-siCap', null);
+    bindNum('hfFloor', 'in-hfFloor', null);
+    bindNum('hfCap', 'in-hfCap', null);
+    bindNum('deduction', 'in-deduction', 'rg-deduction');
+    bindNum('hrCut', 'in-hrCut', 'rg-hrCut');
+
+    bindPair('in-siAmount', 'rg-siAmount', 'in-siBase', 'rg-siBase', 'siBaseBefore', 'pSiRate', anchorSi);
+    bindPair('in-hfAmount', 'rg-hfAmount', 'in-hfBase', 'rg-hfBase', 'hfBaseBefore', 'pHfRate', anchorHf);
+
+    el('seg-long').addEventListener('click', function () { state.mode = 'long'; render(); });
+    el('seg-year').addEventListener('click', function () { state.mode = 'year'; render(); });
+
+    var ids = {
+      salary: 'in-salary', siBaseBefore: 'in-siBase', hfBaseBefore: 'in-hfBase',
+      pSiRate: 'in-pSiRate', eSiRate: 'in-eSiRate', pHfRate: 'in-pHfRate',
+      eHfRate: 'in-eHfRate', eHfRateAfter: 'in-eHfRateAfter',
+      siFloor: 'in-siFloor', siCap: 'in-siCap', hfFloor: 'in-hfFloor', hfCap: 'in-hfCap',
+      deduction: 'in-deduction', hrCut: 'in-hrCut'
+    };
+    for (var k in ids) { if (el(ids[k])) el(ids[k]).value = state[k]; }
+    el('rg-salary').value = state.salary;
+    el('rg-siBase').value = state.siBaseBefore;
+    el('rg-hfBase').value = state.hfBaseBefore;
+    el('rg-pSiRate').value = state.pSiRate;
+    el('rg-eSiRate').value = state.eSiRate;
+    el('rg-pHfRate').value = state.pHfRate;
+    el('rg-eHfRate').value = state.eHfRate;
+    el('rg-eHfRateAfter').value = state.eHfRateAfter;
+    el('rg-deduction').value = state.deduction;
+    el('rg-hrCut').value = state.hrCut;
+
+    renderSelfTest();
+    render();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+</body>
+</html>
