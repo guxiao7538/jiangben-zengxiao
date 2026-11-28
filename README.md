@@ -73,7 +73,7 @@ flowchart TD
 
 ## 快速开始
 
-从 [Releases](https://github.com/guxiao7538/jiangben-zengxiao/releases/latest) 下载 `降本增笑计算器.html`，用任意现代浏览器打开即可。
+从 [Releases](https://github.com/guxiao7538/jiangben-zengxiao/releases/latest) 下载 HTML 附件（页面显示为「降本增笑计算器.html」），用任意现代浏览器打开即可。
 
 没有安装步骤，没有依赖，断网也能用。
 
